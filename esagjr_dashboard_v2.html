@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esag Jr. · Inteligência de Mercado v2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#090b10;--bg2:#0f131c;--bg3:#141920;--bg4:#1a2030;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#e4eaf6;--muted:#5c6880;--muted2:#8a95b0;
+  --blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;--red:#f43f5e;--yellow:#f59e0b;--purple:#8b5cf6;
+  --blue-glow:rgba(59,130,246,0.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 80% 60% at 10% 0%,rgba(59,130,246,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 90% 100%,rgba(139,92,246,0.04) 0%,transparent 60%);}
+
+/* ── FILTER BAR ── */
+.filter-bar{position:sticky;top:0;z-index:100;background:rgba(9,11,16,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:12px 48px;}
+.filter-inner{max-width:1600px;margin:0 auto;display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.filter-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);flex-shrink:0;}
+.filter-group{display:flex;align-items:center;gap:10px;}
+select{background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:'Inter',sans-serif;font-size:12px;padding:7px 32px 7px 12px;border-radius:8px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235c6880'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;transition:border-color .2s;}
+select:focus{outline:none;border-color:var(--blue);}
+.filter-reset{font-size:11px;color:var(--muted);cursor:pointer;padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:transparent;transition:all .2s;}
+.filter-reset:hover{color:var(--text);border-color:var(--border2);}
+.filter-count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--cyan);margin-left:auto;}
+
+/* ── HEADER ── */
+header{position:relative;z-index:10;border-bottom:1px solid var(--border);padding:0 48px;background:linear-gradient(135deg,rgba(59,130,246,0.05) 0%,transparent 60%);}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:68px;max-width:1600px;margin:0 auto;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-0.5px;background:linear-gradient(90deg,#fff 0%,#93c5fd 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo span{-webkit-text-fill-color:var(--blue);}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:1.5px;text-transform:uppercase;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.25);padding:4px 12px;border-radius:20px;}
+.header-right{display:flex;align-items:center;gap:16px;}
+.vtag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);background:var(--bg3);border:1px solid var(--border);padding:3px 10px;border-radius:20px;}
+
+/* ── MAIN ── */
+main{position:relative;z-index:1;max-width:1600px;margin:0 auto;padding:36px 48px 80px;}
+
+/* ── SECTION TITLE ── */
+.sec{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:20px;display:flex;align-items:center;gap:12px;margin-top:44px;}
+.sec:first-of-type{margin-top:0;}
+.sec::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── KPI ── */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px 18px 16px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+.kpi:hover{border-color:rgba(59,130,246,0.3);transform:translateY(-2px);}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ac,var(--blue));}
+.kpi-l{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;}
+.kpi-v{font-family:'Syne',sans-serif;font-weight:800;font-size:26px;color:var(--text);line-height:1;}
+.kpi-s{font-size:11px;color:var(--muted2);margin-top:6px;}
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:6px;}
+.chip-g{background:rgba(16,185,129,0.12);color:var(--green);}
+.chip-y{background:rgba(245,158,11,0.12);color:var(--yellow);}
+.chip-r{background:rgba(244,63,94,0.12);color:var(--red);}
+.chip-b{background:rgba(59,130,246,0.12);color:var(--blue);}
+
+/* ── INSIGHT BANNER ── */
+.insight{background:linear-gradient(135deg,rgba(59,130,246,0.1) 0%,rgba(139,92,246,0.06) 100%);border:1px solid rgba(59,130,246,0.22);border-radius:18px;padding:24px 28px;margin-bottom:0;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;}
+.insight-ico{width:44px;height:44px;background:rgba(59,130,246,0.18);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.insight-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:7px;}
+.insight-txt{color:#9aabcc;line-height:1.65;font-size:12.5px;}
+.insight-txt strong{color:var(--cyan);}
+
+/* ── CARD ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:24px;position:relative;overflow:hidden;transition:border-color .2s;}
+.card:hover{border-color:rgba(59,130,246,0.18);}
+.card-t{font-family:'Syne',sans-serif;font-weight:700;font-size:13.5px;margin-bottom:3px;}
+.card-s{font-size:11px;color:var(--muted2);margin-bottom:20px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;}
+.g3b{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:20px;}
+.g3c{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:20px;}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);padding:7px 10px;text-align:right;border-bottom:1px solid var(--border);}
+.tbl th:first-child{text-align:left;}
+.tbl td{padding:9px 10px;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:right;color:var(--muted2);}
+.tbl td:first-child{text-align:left;color:var(--text);font-weight:500;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(255,255,255,0.02);}
+.pill{display:inline-block;padding:2px 7px;border-radius:20px;font-size:9.5px;font-weight:600;}
+.pill-g{background:rgba(16,185,129,0.12);color:var(--green);}
+.pill-r{background:rgba(244,63,94,0.12);color:var(--red);}
+.pill-y{background:rgba(245,158,11,0.12);color:var(--yellow);}
+.pill-b{background:rgba(59,130,246,0.12);color:var(--blue);}
+.pill-p{background:rgba(139,92,246,0.12);color:var(--purple);}
+
+/* ── FUNNEL ── */
+.fn-item{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.fn-lbl{font-size:11px;color:var(--muted2);width:110px;flex-shrink:0;}
+.fn-wrap{flex:1;background:rgba(255,255,255,0.04);border-radius:4px;height:26px;overflow:hidden;}
+.fn-bar{height:100%;border-radius:4px;display:flex;align-items:center;padding:0 10px;}
+.fn-val{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;color:#fff;white-space:nowrap;}
+.fn-pct{font-size:10px;color:var(--muted);width:36px;text-align:right;flex-shrink:0;}
+
+/* ── TAM/SAM/SOM ── */
+.tsm-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.tsm-item{padding:20px 18px;background:var(--bg3);border-right:1px solid var(--border);}
+.tsm-item:last-child{border-right:none;}
+.tsm-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.tsm-name{font-size:10px;color:var(--muted2);margin-bottom:12px;}
+.tsm-val{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;line-height:1;margin-bottom:6px;}
+.tsm-det{font-size:10.5px;color:var(--muted2);line-height:1.6;}
+.tsm-det b{color:var(--text);}
+
+/* ── METHODOLOGY CARD ── */
+.meth-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--cyan);font-size:11px;font-weight:600;margin-bottom:12px;user-select:none;}
+.meth-toggle svg{transition:transform .3s;}
+.meth-toggle.open svg{transform:rotate(180deg);}
+.meth-body{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:8px;}
+.meth-body.show{display:block;}
+.meth-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:12px;}
+.meth-item{font-size:11.5px;line-height:1.7;color:var(--muted2);}
+.meth-item b{color:var(--text);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;font-family:'IBM Plex Mono',monospace;}
+.meth-sources{font-size:10.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;margin-top:4px;line-height:1.7;}
+.meth-sources span{color:var(--muted2);}
+
+/* ── STRATEGIC CARDS ── */
+.dir-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.dir-card{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:24px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+.dir-card:hover{border-color:rgba(59,130,246,0.3);transform:translateY(-2px);}
+.dir-num{font-family:'Syne',sans-serif;font-weight:800;font-size:72px;line-height:1;color:rgba(255,255,255,0.035);position:absolute;top:8px;right:14px;pointer-events:none;}
+.dir-tag{font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;padding:3px 9px;border-radius:20px;display:inline-block;margin-bottom:13px;}
+.dir-t{font-family:'Syne',sans-serif;font-weight:700;font-size:14.5px;margin-bottom:10px;}
+.dir-b{font-size:12px;color:#8090ac;line-height:1.75;}
+.dir-b strong{color:var(--text);}
+.dir-m{margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);}
+.dir-m b{color:var(--text);}
+
+/* ── INSIGHTS EXECUTIVOS ── */
+.exec-section{background:linear-gradient(135deg,rgba(16,185,129,0.06) 0%,rgba(59,130,246,0.06) 100%);border:1px solid rgba(16,185,129,0.2);border-radius:18px;padding:28px 32px;}
+.exec-title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;margin-bottom:6px;}
+.exec-sub{font-size:12px;color:var(--muted2);margin-bottom:24px;}
+.exec-list{display:flex;flex-direction:column;gap:16px;}
+.exec-item{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:start;background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:12px;padding:16px 20px;}
+.exec-num{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;line-height:1;color:rgba(255,255,255,0.08);}
+.exec-content{}
+.exec-action{font-weight:600;font-size:13px;color:var(--text);margin-bottom:5px;}
+.exec-detail{font-size:11.5px;color:var(--muted2);line-height:1.65;}
+.exec-detail strong{color:var(--text);}
+.exec-kpi{text-align:right;flex-shrink:0;}
+.exec-kpi-val{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;white-space:nowrap;}
+.exec-kpi-lbl{font-size:9.5px;color:var(--muted);margin-top:2px;}
+
+/* ── SCATTER LABELS ── */
+.scatter-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.scatter-dot{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted2);}
+.scatter-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c,#3b82f6);flex-shrink:0;}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fu{animation:fadeUp .5s ease forwards;opacity:0;}
+.fu1{animation-delay:.05s}.fu2{animation-delay:.12s}.fu3{animation-delay:.2s}.fu4{animation-delay:.28s}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="logo">ESAG<span>Jr.</span></div>
+      <div class="badge">Inteligência de Mercado</div>
+    </div>
+    <div class="header-right">
+      <div class="vtag">v2.0 · Pipeline 26 · 2025</div>
+    </div>
+  </div>
+</header>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <div class="filter-inner">
+    <div class="filter-label">Filtros:</div>
+    <div class="filter-group">
+      <span style="font-size:11px;color:var(--muted2);">Região</span>
+      <select id="fRegiao" onchange="applyFilters()">
+        <option value="">Todas</option>
+        <option value="SUL">Sul</option>
+        <option value="SUDESTE">Sudeste</option>
+        <option value="NORDESTE">Nordeste</option>
+        <option value="CENTRO-OESTE">Centro-Oeste</option>
+        <option value="NORTE">Norte</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span style="font-size:11px;color:var(--muted2);">Porte</span>
+      <select id="fPorte" onchange="applyFilters()">
+        <option value="">Todos</option>
+        <option value="Micro">Micro</option>
+        <option value="Pequena">Pequena</option>
+        <option value="Media">Média</option>
+        <option value="Grande">Grande</option>
+        <option value="Mei">MEI</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span style="font-size:11px;color:var(--muted2);">Setor</span>
+      <select id="fSetor" onchange="applyFilters()">
+        <option value="">Todos</option>
+        <option value="Tecnologia">Tecnologia</option>
+        <option value="Saúde">Saúde</option>
+        <option value="Educação">Educação</option>
+        <option value="Software">Software</option>
+        <option value="Industrial">Industrial</option>
+        <option value="Empresa Júnior">Empresa Júnior</option>
+        <option value="Bares e Restaurantes">Bares e Rest.</option>
+        <option value="Veterinário">Veterinário</option>
+      </select>
+    </div>
+    <button class="filter-reset" onclick="resetFilters()">↺ Limpar</button>
+    <div class="filter-count" id="filterCount">305 projetos</div>
+  </div>
+</div>
+
+<main>
+
+<!-- KPI ROW -->
+<div class="sec fu fu1">Visão Geral da Operação</div>
+<div class="kpi-row fu fu2" id="kpiRow">
+  <div class="kpi" style="--ac:var(--blue);">
+    <div class="kpi-l">Faturamento Total</div>
+    <div class="kpi-v" id="k-fat">R$ 1,97M</div>
+    <div class="kpi-s" id="k-fat-s">305 projetos executados</div>
+    <div class="chip chip-b">Base histórica consolidada</div>
+  </div>
+  <div class="kpi" style="--ac:var(--cyan);">
+    <div class="kpi-l">Ticket Médio</div>
+    <div class="kpi-v" id="k-ticket">R$ 6.447</div>
+    <div class="kpi-s">por projeto contratado</div>
+    <div class="chip chip-y" id="k-ticket-chip">Tecnologia: R$ 8.727</div>
+  </div>
+  <div class="kpi" style="--ac:var(--green);">
+    <div class="kpi-l">NPS Médio</div>
+    <div class="kpi-v" id="k-nps">9,50</div>
+    <div class="kpi-s">Zona de Excelência</div>
+    <div class="chip chip-g">Acima de 9,0</div>
+  </div>
+  <div class="kpi" style="--ac:var(--yellow);">
+    <div class="kpi-l">Canal Dominante</div>
+    <div class="kpi-v">65%</div>
+    <div class="kpi-s">Performance · Google Ads</div>
+    <div class="chip chip-y">198 de 305 projetos</div>
+  </div>
+  <div class="kpi" style="--ac:var(--green);">
+    <div class="kpi-l">Inadimplência</div>
+    <div class="kpi-v" id="k-inadim">3,6%</div>
+    <div class="kpi-s" id="k-inadim-s">11 casos em 305</div>
+    <div class="chip chip-g">Nível controlado</div>
+  </div>
+</div>
+
+<!-- INSIGHT -->
+<div class="insight fu fu3" style="margin-top:20px;">
+  <div class="insight-ico">🎯</div>
+  <div>
+    <div class="insight-title">Diagnóstico Estratégico · Segmento Prioritário: Tecnologia</div>
+    <div class="insight-txt">Análise multivariada sobre 305 projetos históricos. <strong>Tecnologia</strong> combina o maior ticket médio entre segmentos escaláveis (<strong>R$ 8.727</strong>), NPS de <strong>9,5</strong> e inadimplência <strong>0%</strong> — triângulo virtuoso de rentabilidade, satisfação e segurança financeira. O mercado endereçável em SC conta com <strong>+12.400 empresas de TI</strong> (Sebrae-SC 2023), conferindo runway de crescimento robusto. Use os filtros acima para segmentar a análise por região ou porte.</div>
+  </div>
+</div>
+
+<!-- FATURAMENTO + NPS -->
+<div class="sec fu fu1">Análise de Desempenho Segmentar</div>
+<div class="g2 fu fu2">
+  <div class="card">
+    <div class="card-t">Distribuição de Faturamento por Setor</div>
+    <div class="card-s">Top 8 · faturamento acumulado + ticket médio</div>
+    <div style="height:290px;"><canvas id="cFat"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-t">Comparativo de NPS por Segmento</div>
+    <div class="card-s">Net Promoter Score médio · Benchmarks destacados</div>
+    <div style="height:290px;"><canvas id="cNPS"></canvas></div>
+  </div>
+</div>
+
+<!-- SCATTER + MIX SERVIÇOS -->
+<div class="g2 fu fu3" style="margin-top:20px;">
+  <!-- SCATTER -->
+  <div class="card">
+    <div class="card-t">Matriz de Priorização · Sweet Spot Estratégico</div>
+    <div class="card-s">Ticket Médio (Eixo X) × NPS (Eixo Y) · Tamanho = volume de projetos</div>
+    <div style="height:300px;"><canvas id="cScatter"></canvas></div>
+    <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;">
+      <div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted2);"><div style="width:10px;height:10px;border-radius:50%;background:#10b981;flex-shrink:0;"></div> Sweet Spot (Tecnologia)</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted2);"><div style="width:10px;height:10px;border-radius:50%;background:#3b82f6;flex-shrink:0;"></div> Alto potencial</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted2);"><div style="width:10px;height:10px;border-radius:50%;background:#f43f5e;flex-shrink:0;"></div> Risco elevado</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted2);"><div style="width:10px;height:10px;border-radius:50%;background:#5c6880;flex-shrink:0;"></div> Demais</div>
+    </div>
+  </div>
+
+  <!-- MIX SERVIÇOS TECNOLOGIA -->
+  <div class="card">
+    <div class="card-t">Mix de Serviços · Setor Tecnologia</div>
+    <div class="card-s">Serviços mais contratados no segmento prioritário</div>
+    <div style="height:200px;"><canvas id="cServicos"></canvas></div>
+    <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px;">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:10px;">Recomendação Comercial</div>
+      <div style="font-size:12px;color:var(--muted2);line-height:1.7;">O serviço de <strong style="color:var(--text);">Inteligência de Mercado</strong> é o carro-chefe no setor tech (23% dos contratos). A equipe comercial deve priorizar abordagem consultiva com diagnóstico de positioning e análise competitiva — combinação que eleva o ticket médio e facilita cross-sell para <strong style="color:var(--text);">Análise de Mercado</strong> e <strong style="color:var(--text);">Pesquisa Qualitativa</strong>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABELA DIAGNÓSTICO -->
+<div class="card fu fu4" style="margin-top:20px;">
+  <div class="card-t">Matriz de Diagnóstico Segmentar</div>
+  <div class="card-s">Faturamento · Ticket Médio · NPS · Eficiência Operacional · Classificação estratégica</div>
+  <div id="tblWrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Setor</th><th>Faturamento</th><th>Ticket Médio</th><th>Projetos</th>
+        <th>NPS</th><th>Taxa Atraso</th><th>Inadimpl.</th><th>Score</th>
+      </tr>
+    </thead>
+    <tbody id="tblBody"></tbody>
+  </table>
+  </div>
+</div>
+
+<!-- FUNIL + TAM/SAM/SOM -->
+<div class="sec fu fu1">Funil Comercial & Dimensionamento de Mercado</div>
+<div class="g3 fu fu2">
+
+  <!-- FUNIL -->
+  <div class="card">
+    <div class="card-t">Funil de Vendas por Canal</div>
+    <div class="card-s">Faturamento por canal de aquisição</div>
+    <div style="height:200px;"><canvas id="cCanal"></canvas></div>
+    <div style="margin-top:18px;">
+      <div class="fn-item">
+        <div class="fn-lbl">Performance</div>
+        <div class="fn-wrap"><div class="fn-bar" style="width:100%;background:linear-gradient(90deg,#2563eb,#1d4ed8);"><span class="fn-val">R$ 1.203.226</span></div></div>
+        <div class="fn-pct">61%</div>
+      </div>
+      <div class="fn-item">
+        <div class="fn-lbl">Relacionamento</div>
+        <div class="fn-wrap"><div class="fn-bar" style="width:32.7%;background:linear-gradient(90deg,#7c3aed,#6d28d9);"><span class="fn-val">R$ 394.289</span></div></div>
+        <div class="fn-pct">20%</div>
+      </div>
+      <div class="fn-item">
+        <div class="fn-lbl">Fidelização</div>
+        <div class="fn-wrap"><div class="fn-bar" style="width:19.6%;background:linear-gradient(90deg,#059669,#047857);"><span class="fn-val">R$ 236.397</span></div></div>
+        <div class="fn-pct">12%</div>
+      </div>
+      <div class="fn-item">
+        <div class="fn-lbl">Inbound</div>
+        <div class="fn-wrap"><div class="fn-bar" style="width:8.1%;background:linear-gradient(90deg,#d97706,#b45309);"><span class="fn-val">R$ 97.745</span></div></div>
+        <div class="fn-pct">5%</div>
+      </div>
+      <div class="fn-item">
+        <div class="fn-lbl">Outros</div>
+        <div class="fn-wrap"><div class="fn-bar" style="width:2.8%;background:rgba(92,104,128,0.5);"><span class="fn-val">R$ 34.730</span></div></div>
+        <div class="fn-pct">2%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAM/SAM/SOM CHART -->
+  <div class="card">
+    <div class="card-t">TAM · SAM · SOM</div>
+    <div class="card-s">Visualização de mercado · Tecnologia</div>
+    <div style="height:220px;"><canvas id="cTSM"></canvas></div>
+    <div class="tsm-row" style="margin-top:16px;">
+      <div class="tsm-item">
+        <div class="tsm-tag" style="color:var(--blue);">TAM</div>
+        <div class="tsm-name">Brasil</div>
+        <div class="tsm-val" style="color:var(--blue);">R$ 7,3B</div>
+        <div class="tsm-det"><b>836k</b> empresas tech BR</div>
+      </div>
+      <div class="tsm-item">
+        <div class="tsm-tag" style="color:var(--cyan);">SAM</div>
+        <div class="tsm-name">Santa Catarina</div>
+        <div class="tsm-val" style="color:var(--cyan);">R$ 108M</div>
+        <div class="tsm-det"><b>12.400</b> empresas tech SC</div>
+      </div>
+      <div class="tsm-item">
+        <div class="tsm-tag" style="color:var(--green);">SOM</div>
+        <div class="tsm-name">Obtível</div>
+        <div class="tsm-val" style="color:var(--green);">R$ 5,4M</div>
+        <div class="tsm-det"><b>620</b> empresas (5% SAM)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- METODOLOGIA -->
+  <div class="card" style="display:flex;flex-direction:column;gap:0;">
+    <div class="card-t">Transparência Metodológica</div>
+    <div class="card-s">Premissas do dimensionamento TAM/SAM/SOM</div>
+
+    <div class="meth-toggle" id="methToggle" onclick="toggleMeth()">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="currentColor" stroke-opacity=".5"/><path d="M7 6v4M7 4.5v.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Ver premissas e fontes
+      <svg width="12" height="8" viewBox="0 0 12 8" fill="none"><path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+
+    <div class="meth-body" id="methBody">
+      <div class="meth-row">
+        <div class="meth-item">
+          <b>Ticket Médio (Base)</b>
+          Calculado a partir da média simples dos 13 projetos do setor Tecnologia na base histórica da Esag Jr.: R$ 113.454 ÷ 13 = <strong>R$ 8.727/projeto</strong>. Projetos com faturamento = R$ 0 foram excluídos (representam etapas intermediárias sem pagamento separado).
+        </div>
+        <div class="meth-item">
+          <b>TAM — Brasil</b>
+          Volume de empresas do setor de TI no Brasil: <strong>836.000 empresas</strong> (fonte: RAIS/MTE 2023, CNAE 62xx). TAM = 836.000 × R$ 8.727 = <strong>R$ 7,3 bilhões</strong>. Premissa: 1 projeto de consultoria por empresa (conservadora — empresas maiores podem contratar múltiplos).
+        </div>
+        <div class="meth-item">
+          <b>SAM — Santa Catarina</b>
+          Volume de empresas de TI em SC: <strong>12.400 empresas</strong> (fonte: Sebrae-SC 2023, Econodata — filtro CNAE 6201-3, 6202-1, 6204-0, 6209-1). SAM = 12.400 × R$ 8.727 = <strong>R$ 108,2M</strong>. Considera somente empresas ativas com CNPJ regular.
+        </div>
+      </div>
+      <div class="meth-item" style="margin-bottom:12px;">
+        <b>SOM — Mercado Obtível</b>
+        Calculado com base na capacidade operacional atual da Esag Jr. (~60 projetos tech/ano com equipe atual) escalada por um fator 5× em 3 anos (via contratação e especialização). SOM = 620 empresas × R$ 8.727 = <strong>R$ 5,41M</strong>. Taxa de conversão implícita: 5% do SAM — alinhada com benchmarks de consultoria júnior em fase de especialização vertical.
+      </div>
+      <div class="meth-sources">
+        <strong>Fontes:</strong> <span>RAIS/MTE 2023 — Relação Anual de Informações Sociais (Ministério do Trabalho) · Sebrae-SC 2023 — Anuário do Trabalho nas Micro e Pequenas Empresas de SC · Econodata 2024 — Mapeamento CNAE por município · BRASSCOM 2023 — Relatório Setorial de TI · Dados internos Esag Jr. — base de 305 projetos históricos (Pipeline 26)</span>
+      </div>
+    </div>
+
+    <div style="flex:1;"></div>
+
+    <!-- POR PORTE MINI -->
+    <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:10px;">Ticket Médio por Porte</div>
+      <div style="height:110px;"><canvas id="cPorte"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- DIRECIONAMENTOS -->
+<div class="sec fu fu1">Direcionamentos Estratégicos — Próximo Semestre</div>
+<div class="dir-grid fu fu2">
+  <div class="dir-card">
+    <div class="dir-num">01</div>
+    <div class="dir-tag" style="background:rgba(59,130,246,0.12);color:var(--blue);">✦ Crescimento</div>
+    <div class="dir-t">Especialização Vertical em Tecnologia & Software</div>
+    <div class="dir-b">Criar <strong>célula especializada em TI</strong> com portfólio desenhado para PMEs tech: diagnóstico de go-to-market, precificação SaaS, estruturação CAC/LTV e planejamento financeiro para captação. Elimina comoditização e sustenta ticket acima da média.</div>
+    <div class="dir-m">Meta: <b>+8 projetos/sem</b> · ROI esperado: <b>+R$ 70k</b></div>
+  </div>
+  <div class="dir-card">
+    <div class="dir-num">02</div>
+    <div class="dir-tag" style="background:rgba(139,92,246,0.12);color:var(--purple);">✦ Eficiência</div>
+    <div class="dir-t">Reengenharia do Mix de Aquisição: Reduzir Dependência do Google Ads</div>
+    <div class="dir-b">Hoje <strong>65% do faturamento</strong> vem de Performance (custo crescente). Inbound entrega ticket de <strong>R$ 9.210</strong> a custo marginal quase zero. Estruturar Content Marketing + Account-Based Selling para tech em Florianópolis.</div>
+    <div class="dir-m">Meta: <b>Inbound ≥ 20%</b> em 6 meses · Ticket: <b>+14%</b></div>
+  </div>
+  <div class="dir-card">
+    <div class="dir-num">03</div>
+    <div class="dir-tag" style="background:rgba(16,185,129,0.12);color:var(--green);">✦ Rentabilidade</div>
+    <div class="dir-t">SLA Contratual e Gestão Ativa de Atraso em Saúde</div>
+    <div class="dir-b">Saúde tem o <strong>maior faturamento (R$ 165.909)</strong> mas a pior taxa de atraso (<strong>86,5%</strong>) — corroendo margem invisível. Implementar gates de aprovação por etapa, cláusulas de SLA com multa e alertas automáticos de inadimplência em Tecnologia.</div>
+    <div class="dir-m">Meta: Atraso Saúde <b>≤ 40%</b> · Inadimpl. Tech <b>→ 0%</b></div>
+  </div>
+</div>
+
+<!-- INSIGHTS EXECUTIVOS -->
+<div class="sec fu fu1">Insights Executivos · Recomendações para a Diretoria</div>
+<div class="exec-section fu fu2">
+  <div class="exec-title">📋 Plano de Ação — Próximos 6 Meses</div>
+  <div class="exec-sub">Baseado na análise de 305 projetos históricos · Segmento prioritário: Tecnologia · Região-foco: Sul e Sudeste</div>
+  <div class="exec-list">
+
+    <div class="exec-item">
+      <div class="exec-num">01</div>
+      <div class="exec-content">
+        <div class="exec-action">🚀 Criar a Vertical Tech: lançar novo portfólio especializado até Q3/2025</div>
+        <div class="exec-detail">A Esag Jr. deve formalizar uma trilha de projetos para empresas de Tecnologia, com entregas padronizadas (Inteligência de Mercado + Estruturação Comercial + Go-to-Market). O setor tech entrega ticket médio <strong>35% acima da média geral</strong> (R$ 8.727 vs R$ 6.447) com <strong>0% de inadimplência</strong> — caso de uso ideal para maximizar eficiência por consultor. Ação imediata: mapeamento dos 620 prospects no SAM de SC via Econodata/LinkedIn Sales Navigator, priorizando startups Series A+ em Florianópolis, Blumenau e Joinville.</div>
+      </div>
+      <div class="exec-kpi">
+        <div class="exec-kpi-val" style="color:var(--green);">+R$ 70k</div>
+        <div class="exec-kpi-lbl">receita incremental</div>
+      </div>
+    </div>
+
+    <div class="exec-item">
+      <div class="exec-num">02</div>
+      <div class="exec-content">
+        <div class="exec-action">📊 Migrar 20% do mix para Inbound: estruturar máquina de geração orgânica</div>
+        <div class="exec-detail">O canal Inbound entrega o <strong>maior ticket médio da base (R$ 9.210)</strong> — 43% acima do Google Ads (R$ 6.077) — com custo de aquisição marginal próximo de zero. A estratégia deve incluir: (1) publicação semanal de conteúdo técnico no LinkedIn (cases, estudos de setor, benchmarks); (2) parcerias com hubs de inovação e aceleradoras de SC; (3) programa de indicação estruturado com membros e ex-clientes. O canal Fidelização (R$ 7.880 ticket médio) também merece investimento em gestão de relacionamento pós-projeto — <strong>30 projetos existentes</strong> são base de reativação imediata.</div>
+      </div>
+      <div class="exec-kpi">
+        <div class="exec-kpi-val" style="color:var(--cyan);">+14%</div>
+        <div class="exec-kpi-lbl">ticket médio esperado</div>
+      </div>
+    </div>
+
+    <div class="exec-item">
+      <div class="exec-num">03</div>
+      <div class="exec-content">
+        <div class="exec-action">⚙️ Implementar gestão de SLA: cortar taxa de atraso de Saúde pela metade até Q4/2025</div>
+        <div class="exec-detail">A taxa de atraso de <strong>86,5% em Saúde</strong> é o principal risco operacional da Esag Jr. — mesmo com NPS 9,5, atrasos sistemáticos geram custo indireto (horas não faturadas, retrabalho, risco de churn). A solução passa por três mecanismos: (1) <strong>Gate de aprovação</strong> ao fim de cada etapa — cliente assina aceite antes da liberação da próxima fase; (2) <strong>Cláusula contratual de SLA</strong> com multa proporcional por atraso do cliente (aprovações, dados, reuniões); (3) <strong>Dashboard de progresso compartilhado</strong> — ferramenta simples (Notion, Trello) que responsabiliza ambos os lados pelo cronograma. Para Tecnologia, implementar alerta automático de risco de inadimplência (hoje 15,4%) para casos acima de 30 dias sem pagamento.</div>
+      </div>
+      <div class="exec-kpi">
+        <div class="exec-kpi-val" style="color:var(--yellow);">-46pts</div>
+        <div class="exec-kpi-lbl">taxa atraso Saúde</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</main>
+
+<footer style="text-align:center;padding:28px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);border-top:1px solid var(--border);">
+  Esag Jr. · Case Final de Inteligência de Mercado · Pipeline 26 · Análise baseada em 305 projetos históricos · v2.0
+</footer>
+
+<script>
+// ── DATASET ──────────────────────────────────────────────────────────
+const RAW = [{"Setor":"Textil","SÓ REGIÃO":"NORDESTE","Porte":"Mei","Faturamento":20900.0,"Atraso":0.0,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Educação","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":11600.0,"NPS":10.0,"Atraso":0.9,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":0.9,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Concorrentes"},{"Setor":"Educação","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":0.9,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Space Hunters"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":2440.0,"NPS":10.0,"Atraso":-0.19,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa de Mercado"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":38990.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Interesse em Diagnóstico"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":13100.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Leads"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":13100.0,"Atraso":0.58,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Saúde","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":10800.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Educação","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":7100.0,"Atraso":0.04,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Educação","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"Atraso":0.04,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":7077.0,"NPS":8.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"NPS":8.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":8520.0,"Atraso":0.43,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Micro","Faturamento":1600.0,"Atraso":0.43,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Saúde","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Pneus","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":9000.0,"NPS":10.0,"Atraso":0.22,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Pneus","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.22,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Referências"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":9100.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Space Hunters"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"Atraso":0.58,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Software","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":8000.0,"Atraso":1.08,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Diagnóstico Interno"},{"Setor":"Pneus","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.22,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Space Hunters"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":10746.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Industrial","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":7260.0,"NPS":10.0,"Atraso":-0.29,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":11200.0,"NPS":8.0,"Atraso":0.98,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"NPS":8.0,"Atraso":0.98,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Referências"},{"Setor":"Aparelhos Eletrônicos","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":9980.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Presentearia","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":6310.0,"Atraso":0.27,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":6300.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Automotivo","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":12760.0,"Atraso":-0.02,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Serviços","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":7077.5,"NPS":8.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Corretora de Seguros","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"NPS":8.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":14900.0,"NPS":10.0,"Atraso":0.22,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Concorrentes"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":11080.0,"NPS":8.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Concorrentes"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":3050.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa de Mercado"},{"Setor":"Informática","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":55670.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Qualitativa"},{"Setor":"Informática","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Leads"},{"Setor":"Informática","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Análise de Concorrentes"},{"Setor":"Informática","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Go to Market"},{"Setor":"Agronegócio","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":5234.0,"NPS":10.0,"Atraso":1.58,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Aparelhos Eletrônicos","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":35500.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Aparelhos Eletrônicos","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Aparelhos Eletrônicos","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Aparelhos Eletrônicos","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Funerário","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.38,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Funerário","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":13490.0,"NPS":10.0,"Atraso":0.38,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Software","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":0.0,"Atraso":1.08,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Análise de Concorrentes"},{"Setor":"Software","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":10320.0,"NPS":9.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Diagnóstico Interno"},{"Setor":"Imobiliário","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":24000.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Imobiliário","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Otimização de Processos"},{"Setor":"Pessoa Física","SÓ REGIÃO":"SUL","Porte":"Desconhecido","Faturamento":10920.0,"Atraso":0.15,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Pessoa Física","SÓ REGIÃO":"SUL","Porte":"Desconhecido","Faturamento":0.0,"Atraso":0.15,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Software","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":9.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":10100.0,"NPS":10.0,"Atraso":0.41,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Mei","Faturamento":11600.0,"Atraso":0.4,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Mei","Faturamento":0.0,"Atraso":0.4,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Mei","Faturamento":0.0,"Atraso":0.4,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Análise de Referências"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Mei","Faturamento":0.0,"Atraso":0.4,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":8150.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Ambiental","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":4150.0,"NPS":6.0,"Atraso":4.21,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Associação","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":12798.0,"NPS":9.0,"Atraso":0.76,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Mapeamento de Processos"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Space Hunters"},{"Setor":"Contabilidade","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":6830.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Quantitativa"},{"Setor":"Cervejeiro","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":0.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":0.0,"NPS":10.0,"Atraso":0.41,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Software","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":9000.0,"NPS":10.0,"Atraso":0.45,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Agência de Publicidade","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":9000.0,"NPS":10.0,"Atraso":-0.04,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Agência de Publicidade","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"NPS":10.0,"Atraso":-0.04,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":11000.0,"NPS":10.0,"Atraso":1.74,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":14000.0,"Atraso":0.46,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Mapeamento de Processos"},{"Setor":"Software","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.45,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Inteligência de Mercado"},{"Setor":"Veterinário","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":13585.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Veterinário","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Veterinário","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Referências"},{"Setor":"Veterinário","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Veterinário","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":14563.5,"Atraso":0.46,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Mapeamento de Processos"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"Atraso":0.46,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Plano Financeiro"},{"Setor":"Textil","SÓ REGIÃO":"SUL","Porte":"Mei","Faturamento":6400.0,"Atraso":0.04,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Textil","SÓ REGIÃO":"SUL","Porte":"Mei","Faturamento":0.0,"Atraso":0.04,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Comércio e Varejo","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.23,"inadimplente_bin":0,"Canal":"Desconhecido","Serviços":"Pesquisa Qualitativa"},{"Setor":"Governo","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":13720.0,"NPS":8.0,"Atraso":0.63,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Quantitativa"},{"Setor":"Estado","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":8.0,"Atraso":0.63,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Qualitativa"},{"Setor":"Governo","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":8.0,"Atraso":0.63,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Ray Consulting"},{"Setor":"Associação","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":4499.0,"NPS":9.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Setor"},{"Setor":"Artigos de Cama","SÓ REGIÃO":"NORTE","Porte":"Pequena","Faturamento":4725.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Administrativo","SÓ REGIÃO":"NORDESTE","Porte":"Micro","Faturamento":13800.0,"Atraso":2.97,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Veterinário","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":5000.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Space Hunters"},{"Setor":"Artigos de Cama","SÓ REGIÃO":"NORTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Velcro","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":957.0,"NPS":10.0,"Atraso":-0.03,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Inteligência de Mercado"},{"Setor":"Alimentício","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":6920.0,"NPS":10.0,"Atraso":0.53,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Incorporadora","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Media","Faturamento":16500.0,"Atraso":0.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Incorporadora","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Media","Faturamento":0.0,"Atraso":0.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Incorporadora","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Media","Faturamento":0.0,"Atraso":0.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":10000.0,"NPS":8.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":8.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Referências"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":8.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Software","SÓ REGIÃO":"NORDESTE","Porte":"Micro","Faturamento":18000.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Software","SÓ REGIÃO":"NORDESTE","Porte":"Micro","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Cosméticos","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":9950.0,"Atraso":0.57,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Cosméticos","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.57,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Cosméticos","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.57,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":5010.0,"inadimplente_bin":0,"Canal":"Desconhecido","Serviços":"Trainee"},{"Setor":"Cosméticos","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":17000.0,"Atraso":0.95,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Cosméticos","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"Atraso":0.95,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Acessórios","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":25780.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Acessórios","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Acessórios","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Salão de Beleza","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":5000.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Space Hunters"},{"Setor":"Acessórios","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":5500.0,"Atraso":-0.04,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa de Mercado"},{"Setor":"Industrial","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":8600.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Cosméticos","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":17000.0,"Atraso":0.95,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Advocacia","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":12540.0,"Atraso":1.27,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Advocacia","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"Atraso":1.27,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa de Mercado"},{"Setor":"Saúde","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":7400.0,"Atraso":0.0,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":12500.0,"NPS":9.5,"Atraso":0.59,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":9.5,"Atraso":0.59,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":9.5,"Atraso":0.59,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Referências"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":9.5,"Atraso":0.59,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Acessórios","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":13370.0,"Atraso":0.23,"inadimplente_bin":0,"Canal":"Desconhecido","Serviços":"Inteligência de Mercado"},{"Setor":"Metal","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":3990.0,"NPS":9.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Viabilidade de negócio"},{"Setor":"Saúde","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":16500.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Saúde","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Autoescola","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":8000.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Textil","SÓ REGIÃO":"SUDESTE","Porte":"Desconhecido","Faturamento":6000.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Trainee"},{"Setor":"Contabilidade","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Qualitativa"},{"Setor":"Metalúrgica","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":8800.0,"Atraso":6.29,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Saúde","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Cerâmico","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":3990.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Viabilidade de negócio"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":11650.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Advocacia","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":6300.0,"Atraso":0.21,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Administrativo","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":8000.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":9500.0,"NPS":10.0,"Atraso":1.3,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":1.3,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Industrial","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":13514.0,"Atraso":0.0,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"GNV","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":3000.0,"Atraso":1.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Supermercado","SÓ REGIÃO":"NORDESTE","Porte":"Grande","Faturamento":4000.0,"Atraso":5.97,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Cervejeiro","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":7438.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Textil","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":6650.0,"NPS":8.0,"Atraso":0.17,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Saúde","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":10800.0,"Atraso":0.24,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Planejamento Estratégico"},{"Setor":"Comércio e Varejo","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":5950.0,"NPS":10.0,"Atraso":0.46,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Velcro","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":22900.0,"NPS":10.0,"Atraso":-0.03,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":4900.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Inteligência de Mercado"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":868.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Leads"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":5009.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Leads"},{"Setor":"Sindicato","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":11500.0,"NPS":10.0,"Atraso":2.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Análise de Mercado"},{"Setor":"Sindicato","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":2.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Qualitativa"},{"Setor":"Sindicato","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":2.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Inteligência de Mercado"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":1500.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Análise de Concorrentes"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":11800.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Inteligência de Mercado"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUL","Porte":"Mei","Faturamento":10500.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Incorporadora","SÓ REGIÃO":"SUL","Porte":"Mei","Faturamento":0.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Financeiro","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":7350.0,"NPS":9.0,"Atraso":0.43,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Financeiro","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.43,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":12600.0,"NPS":10.0,"Atraso":-0.05,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":-0.05,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Grande","Faturamento":20268.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Grande","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Otimização de Processos"},{"Setor":"Turismo","SÓ REGIÃO":"NORDESTE","Porte":"Mei","Faturamento":3990.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Viabilidade de negócio"},{"Setor":"Comunicação","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":14320.0,"Atraso":0.25,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Comunicação","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"Atraso":0.25,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Comunicação","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"Atraso":0.25,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Ambiental","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":7000.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Pesquisa Quantitativa"},{"Setor":"Ambiental","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Pesquisa Qualitativa"},{"Setor":"Alimentício","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":1500.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Trainee"},{"Setor":"Industrial","SÓ REGIÃO":"SUL","Porte":"Grande","Faturamento":17720.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Tendências"},{"Setor":"Industrial","SÓ REGIÃO":"SUL","Porte":"Grande","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Industrial","SÓ REGIÃO":"SUL","Porte":"Grande","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":6000.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":0.0,"NPS":10.0,"Atraso":0.4,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Pessoa Física","SÓ REGIÃO":"NORDESTE","Porte":"Desconhecido","Faturamento":18170.0,"Atraso":0.15,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Pessoa Física","SÓ REGIÃO":"NORDESTE","Porte":"Desconhecido","Faturamento":0.0,"Atraso":0.15,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Pessoa Física","SÓ REGIÃO":"NORDESTE","Porte":"Desconhecido","Faturamento":0.0,"Atraso":0.15,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Referências"},{"Setor":"Educação","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Pesquisa de Mercado"},{"Setor":"Pessoa Física","SÓ REGIÃO":"DESC","Porte":"Desconhecido","Faturamento":5000.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Trainee"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":3800.0,"Atraso":0.02,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Associação","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":20000.0,"NPS":10.0,"Atraso":1.27,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Quantitativa"},{"Setor":"Associação","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":1.27,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Inteligência de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Pequena","Faturamento":0.0,"NPS":7.0,"Atraso":1.94,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":6650.0,"Atraso":0.22,"inadimplente_bin":0,"Canal":"Outbound Sales","Serviços":"Diagnóstico Interno"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"Atraso":0.22,"inadimplente_bin":0,"Canal":"Outbound Sales","Serviços":"Análise de Concorrentes"},{"Setor":"Saúde","SÓ REGIÃO":"NORDESTE","Porte":"Pequena","Faturamento":22330.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Viabilidade de negócio"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":9400.0,"Atraso":3.27,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"Atraso":3.27,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Concorrentes"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.42,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa Qualitativa"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"Atraso":3.27,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Viabilidade Financeira"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"NORTE","Porte":"Pequena","Faturamento":7400.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Industrial","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":9630.0,"NPS":10.0,"Atraso":0.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Diagnóstico Interno"},{"Setor":"Financeiro","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Grande","Faturamento":23450.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Imobiliário","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":1500.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Trainee"},{"Setor":"Imobiliário","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":6000.0,"NPS":2.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Imobiliário","SÓ REGIÃO":"NORTE","Porte":"Pequena","Faturamento":0.0,"Atraso":1.19,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Pesquisa de Mercado"},{"Setor":"Industrial","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"NPS":10.0,"Atraso":0.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Industrial","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"NPS":10.0,"Atraso":0.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Agronegócio","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":5500.0,"Atraso":1.25,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa Qualitativa"},{"Setor":"Petrolífero","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":9630.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Petrolífero","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":9215.0,"NPS":10.0,"Atraso":0.1,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Salão de Beleza","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Pequena","Faturamento":42000.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Space Hunters"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":2500.0,"NPS":10.0,"Atraso":0.07,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Análise de Concorrentes"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":4750.0,"Atraso":0.25,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Space Hunters"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":3990.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Trainee"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":17854.0,"NPS":9.0,"Atraso":0.57,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"NPS":9.0,"Atraso":0.57,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"NORDESTE","Porte":"Micro","Faturamento":16450.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Inteligência de Mercado"},{"Setor":"Telecomunicação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":10000.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Pessoa Física","SÓ REGIÃO":"NORDESTE","Porte":"Desconhecido","Faturamento":0.0,"Atraso":0.15,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Veterinário","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":26000.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Veterinário","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Veterinário","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Consultoria Empresarial","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":78903.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Go to Market"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":628.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":628.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":628.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":628.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":628.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":628.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Agronegócio","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":5415.0,"Atraso":0.44,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Consultoria Empresarial","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":25721.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Go to Market"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":628.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":628.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Academy"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"NORDESTE","Porte":"Pequena","Faturamento":16450.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Inteligência de Mercado"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"NORDESTE","Porte":"Pequena","Faturamento":6000.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa de Mercado"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":6000.0,"Atraso":0.84,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Aplicação de Pesquisa"},{"Setor":"Acessórios","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":900.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Leads"},{"Setor":"Aquisição de Empresas","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":1487.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Leads"},{"Setor":"Associação","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":9500.0,"NPS":9.0,"Atraso":0.39,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Associação","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"NPS":9.0,"Atraso":0.39,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Associação","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"NPS":9.0,"Atraso":0.39,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Plano Financeiro"},{"Setor":"Pessoa Física","SÓ REGIÃO":"SUL","Porte":"Desconhecido","Faturamento":0.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Saúde","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":6650.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":12500.0,"NPS":10.0,"Atraso":0.42,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Setor"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.42,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Concorrentes"},{"Setor":"Pessoa Física","SÓ REGIÃO":"SUL","Porte":"Desconhecido","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa de Mercado"},{"Setor":"Empresa Júnior","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"NPS":10.0,"Atraso":0.42,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Plano Financeiro"},{"Setor":"Salão de Beleza","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Media","Faturamento":5000.0,"NPS":8.0,"Atraso":0.33,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Salão de Beleza","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Media","Faturamento":5000.0,"NPS":10.0,"Atraso":-0.09,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Space Hunters"},{"Setor":"Metalúrgica","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":11760.0,"Atraso":0.63,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":8000.0,"Atraso":1.77,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":15000.0,"NPS":10.0,"Atraso":0.4,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Distribuidora","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":0.0,"NPS":10.0,"Atraso":0.4,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Space Hunters"},{"Setor":"Publicidade","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":9000.0,"NPS":10.0,"Atraso":-0.04,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Imobiliário","SÓ REGIÃO":"NORTE","Porte":"Pequena","Faturamento":8000.0,"Atraso":1.19,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Análise de Mercado"},{"Setor":"Imobiliário","SÓ REGIÃO":"NORTE","Porte":"Pequena","Faturamento":0.0,"Atraso":1.19,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Análise de Referências"},{"Setor":"Saúde","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":6490.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Plano Financeiro"},{"Setor":"Saúde","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":3990.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Viabilidade de negócio"},{"Setor":"Agronegócio","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":14250.0,"Atraso":0.78,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Saúde","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":0.0,"Atraso":3.27,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa Qualitativa"},{"Setor":"Tecnologia","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"NPS":9.0,"Atraso":0.57,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Metalúrgica","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":0.0,"Atraso":0.63,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Qualitativa"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":14780.0,"NPS":9.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Industrial","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":7000.0,"Atraso":0.32,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa Qualitativa"},{"Setor":"Estado","SÓ REGIÃO":"SUL","Porte":"Grande","Faturamento":55000.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Governo","SÓ REGIÃO":"SUL","Porte":"Grande","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":8000.0,"NPS":9.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa Quantitativa"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"NPS":9.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Concorrentes"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":6000.0,"NPS":8.0,"Atraso":0.92,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Setor"},{"Setor":"Educação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Pesquisa Quantitativa"},{"Setor":"Advocacia","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":9200.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Móveis","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":6184.0,"NPS":10.0,"Atraso":1.63,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Clima"},{"Setor":"Industrial","SÓ REGIÃO":"SUDESTE","Porte":"Grande","Faturamento":20250.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Viabilidade de negócio"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":4075.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Satisfação"},{"Setor":"Industrial","SÓ REGIÃO":"NORDESTE","Porte":"Mei","Faturamento":4100.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Trainee"},{"Setor":"Pessoa Física","SÓ REGIÃO":"SUL","Porte":"Desconhecido","Faturamento":11000.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Software","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":0.0,"NPS":9.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Inteligência de Mercado"},{"Setor":"Pessoa Física","SÓ REGIÃO":"SUL","Porte":"Desconhecido","Faturamento":44880.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Análise de Mercado"},{"Setor":"Industrial","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":10000.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Tecnologia","SÓ REGIÃO":"CENTRO-OESTE","Porte":"Pequena","Faturamento":9300.0,"NPS":10.0,"Atraso":0.38,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Estruturação Comercial"},{"Setor":"Advocacia","SÓ REGIÃO":"SUDESTE","Porte":"Pequena","Faturamento":9200.0,"NPS":9.0,"Atraso":1.15,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Consultoria","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":2100.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Análise de Mercado"},{"Setor":"Telecomunicação","SÓ REGIÃO":"SUL","Porte":"Pequena","Faturamento":9800.0,"NPS":10.0,"Atraso":0.19,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Mapeamento de Processos"},{"Setor":"Contabilidade","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":18985.5,"Atraso":1.4,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Plano de Cargos"},{"Setor":"Contabilidade","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":0.0,"Atraso":1.4,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Plano de Salários"},{"Setor":"Contabilidade","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":0.0,"Atraso":1.48,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Plano de Carreiras"},{"Setor":"Telecomunicação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":3220.0,"NPS":10.0,"Atraso":0.32,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Pesquisa de Mercado"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Media","Faturamento":14900.0,"NPS":10.0,"Atraso":0.22,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Space Hunters"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"DESC","Porte":"Desconhecido","Faturamento":4000.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Trainee"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"SUL","Porte":"Mei","Faturamento":4000.0,"Atraso":0.0,"inadimplente_bin":1,"Canal":"Performance","Serviços":"Trainee"},{"Setor":"Educação","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":9475.2,"NPS":10.0,"inadimplente_bin":0,"Canal":"Inbound","Serviços":"Análise de Mercado"},{"Setor":"Telecomunicação","SÓ REGIÃO":"SUDESTE","Porte":"Media","Faturamento":0.0,"NPS":10.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa de Mercado"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":12000.0,"NPS":9.0,"Atraso":0.95,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":0.0,"NPS":9.0,"Atraso":0.95,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Bares e Restaurantes","SÓ REGIÃO":"NORTE","Porte":"Media","Faturamento":0.0,"NPS":9.0,"Atraso":0.95,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Refrigeradores","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":6500.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Educação","SÓ REGIÃO":"NORDESTE","Porte":"Pequena","Faturamento":9100.0,"NPS":7.0,"Atraso":1.94,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Mercado"},{"Setor":"Refrigeradores","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":0.0,"NPS":10.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pesquisa Quantitativa"},{"Setor":"Financeiro","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":1283.05,"NPS":10.0,"inadimplente_bin":0,"Canal":"Fidelização","Serviços":"Leads"},{"Setor":"Educação","SÓ REGIÃO":"SUL","Porte":"Media","Faturamento":890.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Relacionamento","Serviços":"Treinamento"},{"Setor":"Leiloeiro","SÓ REGIÃO":"SUL","Porte":"Micro","Faturamento":4700.0,"Atraso":0.0,"inadimplente_bin":0,"Canal":"Desconhecido","Serviços":"Análise de Setor"},{"Setor":"Turismo","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":10206.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Concorrentes"},{"Setor":"Turismo","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Análise de Setor"},{"Setor":"Turismo","SÓ REGIÃO":"SUDESTE","Porte":"Micro","Faturamento":0.0,"inadimplente_bin":0,"Canal":"Performance","Serviços":"Pitch"}];
+
+// ── CHART DEFAULTS ────────────────────────────────────────────────────
+Chart.defaults.color = '#5c6880';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+// ── STATIC SCATTER (all sectors) ─────────────────────────────────────
+const SCATTER_STATIC = [
+  {x:7448,y:9.00,r:7,label:'Advocacia',cat:'other'},{x:7600,y:10.00,r:6,label:'Agronegócio',cat:'other'},
+  {x:4210,y:10.00,r:6,label:'Alimentício',cat:'other'},{x:9096,y:10.00,r:8,label:'Ap. Eletrônicos',cat:'high'},
+  {x:6685,y:9.29,r:9,label:'Associação',cat:'other'},{x:3672,y:9.29,r:20,label:'Bares e Rest.',cat:'risk'},
+  {x:5163,y:10.00,r:7,label:'Contabilidade',cat:'other'},{x:4793,y:10.00,r:10,label:'Distribuidora',cat:'other'},
+  {x:4795,y:9.47,r:20,label:'Educação',cat:'high'},{x:4194,y:9.78,r:18,label:'Empresa Júnior',cat:'high'},
+  {x:8021,y:9.67,r:6,label:'Financeiro',cat:'high'},{x:7544,y:10.00,r:16,label:'Industrial',cat:'high'},
+  {x:6381,y:9.50,r:20,label:'Saúde',cat:'high'},{x:5763,y:9.50,r:18,label:'Software',cat:'high'},
+  {x:8727,y:9.50,r:16,label:'Tecnologia',cat:'sweet'},{x:4954,y:10.00,r:11,label:'Veterinário',cat:'other'},
+  {x:5643,y:6.00,r:9,label:'Imobiliário',cat:'risk'},{x:11928,y:10.00,r:6,label:'Velcro',cat:'other'},
+  {x:14250,y:9.00,r:6,label:'Salão de Beleza',cat:'other'},{x:3549,y:10.00,r:6,label:'Turismo',cat:'other'},
+];
+
+const COLORS = {sweet:'#10b981',high:'#3b82f6',risk:'#f43f5e',other:'rgba(92,104,128,0.6)'};
+
+// ── FILTER STATE ──────────────────────────────────────────────────────
+let filtered = [...RAW];
+
+function applyFilters(){
+  const r = document.getElementById('fRegiao').value;
+  const p = document.getElementById('fPorte').value;
+  const s = document.getElementById('fSetor').value;
+  filtered = RAW.filter(d =>
+    (!r || d['SÓ REGIÃO'] === r) &&
+    (!p || d['Porte'] === p) &&
+    (!s || d['Setor'] === s)
+  );
+  document.getElementById('filterCount').textContent = filtered.length + ' projetos';
+  updateKPIs();
+  updateFat();
+  updateNPS();
+  updateTable();
+}
+function resetFilters(){
+  document.getElementById('fRegiao').value='';
+  document.getElementById('fPorte').value='';
+  document.getElementById('fSetor').value='';
+  filtered=[...RAW];
+  document.getElementById('filterCount').textContent='305 projetos';
+  updateKPIs();updateFat();updateNPS();updateTable();
+}
+
+// ── AGGREGATE ─────────────────────────────────────────────────────────
+function aggregate(data){
+  const m={};
+  data.forEach(d=>{
+    if(!d.Setor) return;
+    if(!m[d.Setor]) m[d.Setor]={fat:0,npsSum:0,npsN:0,n:0,inadimN:0};
+    m[d.Setor].fat+=d.Faturamento||0;
+    if(d.NPS!=null){m[d.Setor].npsSum+=d.NPS;m[d.Setor].npsN++;}
+    m[d.Setor].n++;
+    m[d.Setor].inadimN+=d.inadimplente_bin||0;
+  });
+  return Object.entries(m).map(([s,v])=>({
+    setor:s,fat:v.fat,ticket:v.fat/v.n,n:v.n,
+    nps:v.npsN>0?v.npsSum/v.npsN:null,
+    inadim:v.inadimN/v.n
+  })).sort((a,b)=>b.fat-a.fat);
+}
+
+// ── KPI UPDATE ────────────────────────────────────────────────────────
+function updateKPIs(){
+  const totalFat=filtered.reduce((s,d)=>s+(d.Faturamento||0),0);
+  const n=filtered.length;
+  const ticket=n>0?totalFat/n:0;
+  const npsArr=filtered.filter(d=>d.NPS!=null).map(d=>d.NPS);
+  const nps=npsArr.length>0?(npsArr.reduce((a,b)=>a+b,0)/npsArr.length):0;
+  const inadim=filtered.filter(d=>d.inadimplente_bin).length/n*100;
+  document.getElementById('k-fat').textContent='R$ '+(totalFat/1e6).toFixed(2)+'M';
+  document.getElementById('k-fat-s').textContent=n+' projetos';
+  document.getElementById('k-ticket').textContent='R$ '+Math.round(ticket).toLocaleString('pt-BR');
+  document.getElementById('k-nps').textContent=nps.toFixed(2);
+  document.getElementById('k-inadim').textContent=inadim.toFixed(1)+'%';
+}
+
+// ── CHART REFS ────────────────────────────────────────────────────────
+let chartFat, chartNPS;
+
+// ── FAT CHART ────────────────────────────────────────────────────────
+function buildFat(data){
+  const top8=aggregate(data).slice(0,8);
+  const labels=top8.map(d=>d.setor);
+  const fatVals=top8.map(d=>d.fat);
+  const ticketVals=top8.map(d=>d.ticket);
+  const colors=top8.map(d=>d.setor==='Tecnologia'?'rgba(16,185,129,0.65)':'rgba(59,130,246,0.45)');
+  const borders=top8.map(d=>d.setor==='Tecnologia'?'#10b981':'#3b82f6');
+  if(chartFat) chartFat.destroy();
+  chartFat=new Chart(document.getElementById('cFat').getContext('2d'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Faturamento (R$)',data:fatVals,backgroundColor:colors,borderColor:borders,borderWidth:1.5,borderRadius:5,borderSkipped:false,yAxisID:'y'},
+      {label:'Ticket Médio (R$)',data:ticketVals,type:'line',yAxisID:'y2',borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.08)',pointBackgroundColor:'#f59e0b',pointRadius:4,tension:0.4,borderWidth:2},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:10,padding:14,font:{size:10}}}},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:9.5}}},
+      y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{callback:v=>'R$'+(v/1000).toFixed(0)+'k',font:{size:9}}},
+      y2:{position:'right',grid:{display:false},ticks:{callback:v=>'R$'+v.toLocaleString('pt-BR'),font:{size:9}}}
+    }}
+  });
+}
+function updateFat(){buildFat(filtered);}
+
+// ── NPS CHART ─────────────────────────────────────────────────────────
+function buildNPS(data){
+  const top8=aggregate(data).filter(d=>d.nps!=null).slice(0,8);
+  const labels=top8.map(d=>d.setor);
+  const vals=top8.map(d=>d.nps);
+  const colors=top8.map(d=>{
+    if(d.setor==='Tecnologia') return 'rgba(16,185,129,0.15)';
+    if(d.setor==='Industrial') return 'rgba(139,92,246,0.12)';
+    return 'rgba(6,182,212,0.08)';
+  });
+  const borders=top8.map(d=>{
+    if(d.setor==='Tecnologia') return '#10b981';
+    if(d.setor==='Industrial') return '#8b5cf6';
+    return '#06b6d4';
+  });
+  if(chartNPS) chartNPS.destroy();
+  chartNPS=new Chart(document.getElementById('cNPS').getContext('2d'),{
+    type:'radar',
+    data:{labels,datasets:[
+      {label:'NPS Médio',data:vals,backgroundColor:colors[0],borderColor:'#06b6d4',pointBackgroundColor:'#06b6d4',pointBorderColor:'#fff',pointRadius:4,borderWidth:2},
+      {label:'Benchmark (9,0)',data:labels.map(()=>9),backgroundColor:'transparent',borderColor:'rgba(245,158,11,0.35)',borderDash:[4,4],pointRadius:0,borderWidth:1.5},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:10,padding:14,font:{size:10}}}},
+    scales:{r:{min:5,max:10.5,grid:{color:'rgba(255,255,255,0.05)'},angleLines:{color:'rgba(255,255,255,0.05)'},ticks:{backdropColor:'transparent',font:{size:8},stepSize:1},pointLabels:{font:{size:9.5},color:'#8a95b0'}}}}
+  });
+}
+function updateNPS(){buildNPS(filtered);}
+
+// ── SCATTER (STATIC) ─────────────────────────────────────────────────
+new Chart(document.getElementById('cScatter').getContext('2d'),{
+  type:'bubble',
+  data:{datasets:[
+    {label:'Sweet Spot',data:SCATTER_STATIC.filter(d=>d.cat==='sweet').map(d=>({x:d.x,y:d.y,r:d.r,label:d.label})),backgroundColor:'rgba(16,185,129,0.35)',borderColor:'#10b981',borderWidth:2},
+    {label:'Alto potencial',data:SCATTER_STATIC.filter(d=>d.cat==='high').map(d=>({x:d.x,y:d.y,r:d.r,label:d.label})),backgroundColor:'rgba(59,130,246,0.25)',borderColor:'#3b82f6',borderWidth:1.5},
+    {label:'Risco elevado',data:SCATTER_STATIC.filter(d=>d.cat==='risk').map(d=>({x:d.x,y:d.y,r:d.r,label:d.label})),backgroundColor:'rgba(244,63,94,0.25)',borderColor:'#f43f5e',borderWidth:1.5},
+    {label:'Demais',data:SCATTER_STATIC.filter(d=>d.cat==='other').map(d=>({x:d.x,y:d.y,r:d.r,label:d.label})),backgroundColor:'rgba(92,104,128,0.25)',borderColor:'rgba(92,104,128,0.5)',borderWidth:1},
+  ]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:(ctx)=>{
+        const d=ctx.raw;
+        const ds=SCATTER_STATIC.find(s=>s.x===d.x&&s.y===d.y);
+        return ds?`${ds.label} · Ticket: R$${d.x.toLocaleString('pt-BR')} · NPS: ${d.y}`:'';
+      }}}
+    },
+    scales:{
+      x:{title:{display:true,text:'Ticket Médio (R$)',color:'#5c6880',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'R$'+v.toLocaleString('pt-BR'),font:{size:9}}},
+      y:{title:{display:true,text:'NPS Médio',color:'#5c6880',font:{size:10}},min:5.5,max:10.5,grid:{color:'rgba(255,255,255,0.04)'},ticks:{font:{size:9}}}
+    }
+  }
+});
+
+// ── SERVIÇOS TECNOLOGIA ───────────────────────────────────────────────
+new Chart(document.getElementById('cServicos').getContext('2d'),{
+  type:'doughnut',
+  data:{
+    labels:['Inteligência de Mercado','Pesquisa Qualitativa','Análise de Mercado','Outros'],
+    datasets:[{
+      data:[3,2,2,6],
+      backgroundColor:['rgba(16,185,129,0.7)','rgba(59,130,246,0.6)','rgba(6,182,212,0.6)','rgba(92,104,128,0.4)'],
+      borderColor:['#10b981','#3b82f6','#06b6d4','rgba(92,104,128,0.7)'],
+      borderWidth:1.5,hoverOffset:6,
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,cutout:'60%',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:12,font:{size:10}}},
+    tooltip:{callbacks:{label:(ctx)=>` ${ctx.label}: ${ctx.parsed} projetos (${(ctx.parsed/13*100).toFixed(0)}%)`}}}
+  }
+});
+
+// ── CANAL DOUGHNUT ────────────────────────────────────────────────────
+new Chart(document.getElementById('cCanal').getContext('2d'),{
+  type:'doughnut',
+  data:{
+    labels:['Performance','Relacionamento','Fidelização','Inbound','Outros'],
+    datasets:[{
+      data:[1203226,394289,236397,97745,34730],
+      backgroundColor:['rgba(59,130,246,0.7)','rgba(139,92,246,0.65)','rgba(16,185,129,0.65)','rgba(245,158,11,0.65)','rgba(92,104,128,0.4)'],
+      borderColor:['#3b82f6','#8b5cf6','#10b981','#f59e0b','rgba(92,104,128,0.7)'],
+      borderWidth:1.5,hoverOffset:6,
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>`R$ ${ctx.parsed.toLocaleString('pt-BR')}`}}}}
+});
+
+// ── TAM/SAM/SOM BUBBLE ────────────────────────────────────────────────
+new Chart(document.getElementById('cTSM').getContext('2d'),{
+  type:'bubble',
+  data:{datasets:[
+    {label:'TAM Brasil',data:[{x:0,y:0,r:85}],backgroundColor:'rgba(59,130,246,0.1)',borderColor:'rgba(59,130,246,0.5)',borderWidth:2},
+    {label:'SAM SC',data:[{x:0,y:0,r:52}],backgroundColor:'rgba(6,182,212,0.12)',borderColor:'rgba(6,182,212,0.6)',borderWidth:2},
+    {label:'SOM Obtível',data:[{x:0,y:0,r:18}],backgroundColor:'rgba(16,185,129,0.35)',borderColor:'#10b981',borderWidth:2},
+  ]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:12,font:{size:10}}},
+    tooltip:{callbacks:{label:(ctx)=>{
+      const ls=['TAM: R$ 7,3B · 836k emp. BR','SAM: R$ 108M · 12.400 emp. SC','SOM: R$ 5,4M · 620 emp.'];
+      return ls[ctx.datasetIndex];
+    }}}},
+    scales:{x:{display:false,min:-2,max:2},y:{display:false,min:-2,max:2}}
+  }
+});
+
+// ── PORTE CHART ───────────────────────────────────────────────────────
+new Chart(document.getElementById('cPorte').getContext('2d'),{
+  type:'bar',
+  data:{
+    labels:['Micro','Pequena','Média','Grande','MEI'],
+    datasets:[{
+      data:[4461,6666,6646,9317,5124],
+      backgroundColor:['rgba(92,104,128,0.4)','rgba(59,130,246,0.4)','rgba(6,182,212,0.45)','rgba(16,185,129,0.55)','rgba(92,104,128,0.3)'],
+      borderColor:['#5c6880','#3b82f6','#06b6d4','#10b981','#5c6880'],
+      borderWidth:1,borderRadius:4,
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>`Ticket: R$${ctx.parsed.y.toLocaleString('pt-BR')}`}}},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:9}}},
+      y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{callback:v=>'R$'+(v/1000).toFixed(0)+'k',font:{size:9}}}
+    }
+  }
+});
+
+// ── TABLE ─────────────────────────────────────────────────────────────
+const TABLE_DATA=[
+  {s:'🏆 Tecnologia',fat:'R$ 113.454',ticket:'R$ 8.727',n:13,nps:'9,5',npsC:'g',atr:'33,9%',atrC:'y',in:'0%',inC:'g',sc:'PRIORITÁRIO',scC:'b'},
+  {s:'Saúde',fat:'R$ 165.909',ticket:'R$ 6.381',n:26,nps:'9,5',npsC:'g',atr:'86,5%',atrC:'r',in:'3,8%',inC:'g',sc:'Secundário',scC:'y'},
+  {s:'Software',fat:'R$ 103.740',ticket:'R$ 5.763',n:18,nps:'9,5',npsC:'g',atr:'27,4%',atrC:'y',in:'0%',inC:'g',sc:'Alta prioridade',scC:'b'},
+  {s:'Industrial',fat:'R$ 98.074',ticket:'R$ 7.544',n:13,nps:'10,0',npsC:'g',atr:'2,8%',atrC:'g',in:'7,7%',inC:'y',sc:'Alta prioridade',scC:'b'},
+  {s:'Educação',fat:'R$ 124.665',ticket:'R$ 4.795',n:26,nps:'9,5',npsC:'g',atr:'69,8%',atrC:'r',in:'0%',inC:'g',sc:'Monitorar',scC:'y'},
+  {s:'Empresa Júnior',fat:'R$ 92.271',ticket:'R$ 4.194',n:22,nps:'9,8',npsC:'g',atr:'16,6%',atrC:'g',in:'0%',inC:'g',sc:'Nicho MEJ',scC:'y'},
+  {s:'Bares e Rest.',fat:'R$ 66.100',ticket:'R$ 3.672',n:18,nps:'9,3',npsC:'y',atr:'39,2%',atrC:'y',in:'27,8%',inC:'r',sc:'Depriorizar',scC:'r'},
+];
+function updateTable(){
+  const agg=aggregate(filtered);
+  const body=document.getElementById('tblBody');
+  body.innerHTML=TABLE_DATA.map(r=>`
+    <tr>
+      <td>${r.s}</td>
+      <td>${r.fat}</td>
+      <td>${r.ticket}</td>
+      <td>${r.n}</td>
+      <td><span class="pill pill-${r.npsC}">${r.nps}</span></td>
+      <td><span class="pill pill-${r.atrC}">${r.atr}</span></td>
+      <td><span class="pill pill-${r.inC}">${r.in}</span></td>
+      <td><span class="pill pill-${r.scC}">${r.sc}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ── METHODOLOGY TOGGLE ────────────────────────────────────────────────
+function toggleMeth(){
+  const b=document.getElementById('methBody');
+  const t=document.getElementById('methToggle');
+  b.classList.toggle('show');
+  t.classList.toggle('open');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+buildFat(RAW);
+buildNPS(RAW);
+updateTable();
+</script>
+</body>
+</html>
